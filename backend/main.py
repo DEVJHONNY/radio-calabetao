@@ -6,6 +6,7 @@ from datetime import datetime
 from dateutil import parser as date_parser
 from bs4 import BeautifulSoup
 from readability import Document
+import asyncio
 
 app = FastAPI(title="Radio Calabetão - News API", version="0.1.0")
 
@@ -25,10 +26,33 @@ def normalize_entry(entry):
             published = date_parser.parse(entry.published).isoformat()
         except Exception:
             published = None
+    # Tentar várias origens de imagem
+    image_url = None
+    # media_content
+    if hasattr(entry, 'media_content') and entry.media_content:
+        image_url = entry.media_content[0].get('url')
+    # media_thumbnail
+    if not image_url and hasattr(entry, 'media_thumbnail') and entry.media_thumbnail:
+        image_url = entry.media_thumbnail[0].get('url')
+    # enclosures (podem ser imagens)
+    if not image_url and hasattr(entry, 'enclosures'):
+        for enc in entry.enclosures:
+            enc_type = enc.get('type') or ''
+            if 'image' in enc_type:
+                image_url = enc.get('href') or enc.get('url')
+                if image_url:
+                    break
+    # links com rel enclosure
+    if not image_url and hasattr(entry, 'links'):
+        for link in entry.links:
+            if link.get('rel') == 'enclosure' and 'image' in (link.get('type') or ''):
+                image_url = link.get('href')
+                if image_url:
+                    break
     return {
         "title": getattr(entry, 'title', None),
         "url": getattr(entry, 'link', None),
-        "image": getattr(entry, 'media_content', [{}])[0].get('url') if hasattr(entry, 'media_content') else None,
+        "image": image_url,
         "source": getattr(entry, 'source', None) or (getattr(entry, 'feedburner_origlink', None)),
         "publishedAt": published,
         "description": getattr(entry, 'summary', None),
@@ -115,7 +139,45 @@ async def news(
             unique.append(a)
 
     # Limitar a 30
-    return {"results": unique[:30], "count": len(unique[:30])}
+    unique = unique[:30]
+
+    # Enriquecer imagens ausentes consultando og:image/twitter:image (limite e timeout)
+    async def fetch_og(url: str, client: httpx.AsyncClient):
+        try:
+            resp = await client.get(url, timeout=6.0, follow_redirects=True, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115 Safari/537.36"
+            })
+            if resp.status_code >= 400:
+                return None
+            soup = BeautifulSoup(resp.text, 'lxml')
+            for prop in ("og:image", "twitter:image", "twitter:image:src"):
+                tag = soup.find("meta", property=prop) or soup.find("meta", attrs={"name": prop})
+                if tag and tag.get("content"):
+                    return tag["content"]
+            # fallback: primeira imagem do conteúdo
+            img = soup.find('img')
+            if img and img.get('src'):
+                return img['src']
+            return None
+        except Exception:
+            return None
+
+    async def enrich_images(items):
+        sem_img = [i for i in items if not i.get('image') and i.get('url')]
+        # limitar número de enrich para evitar custo alto
+        sem_img = sem_img[:10]
+        sema = asyncio.Semaphore(4)
+        async with httpx.AsyncClient() as client:
+            async def task(itm):
+                async with sema:
+                    img = await fetch_og(itm['url'], client)
+                    if img:
+                        itm['image'] = img
+            await asyncio.gather(*(task(i) for i in sem_img))
+
+    await enrich_images(unique)  # type: ignore
+
+    return {"results": unique, "count": len(unique)}
 
 
 @app.get("/article")
