@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Radio Comunitaria do Calabetão</title>
+    <meta name="description" content="Rádio comunitária do bairro Calabetão - música, informação e serviço à comunidade.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="site-header" role="banner">
+        <div class="container header-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">📻</div>
+                <div class="brand-text">
+                    <h1 class="brand-title">Radio Comunitaria do Calabetão</h1>
+                    <p class="brand-subtitle">A voz do nosso bairro</p>
+                </div>
+            </div>
+
+            <nav class="site-nav" aria-label="Navegação principal">
+                <a href="#ao-vivo">Ao vivo</a>
+                <a href="#programacao">Programação</a>
+                <a href="#sobre">Sobre</a>
+                <a href="#contato">Contato</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="conteudo" class="site-main">
+        <section id="ao-vivo" class="section-live" aria-labelledby="titulo-ao-vivo">
+            <div class="container">
+                <div class="live-grid">
+                    <div class="live-info">
+                        <h2 id="titulo-ao-vivo">Ao vivo agora</h2>
+                        <p class="live-tag" aria-live="polite">
+                            <span class="live-dot" aria-hidden="true"></span>
+                            Transmissão ao vivo
+                        </p>
+                        <p class="live-desc">Ouça nossa programação comunitária em tempo real.</p>
+                    </div>
+
+                    <div class="player-card" role="region" aria-label="Player da rádio">
+                        <div class="player-status" id="playerStatus" aria-live="polite">Pronto</div>
+                        <div class="player-controls">
+                            <button id="playBtn" class="btn btn-primary" aria-label="Tocar" title="Tocar">
+                                ▶️ Tocar
+                            </button>
+                            <button id="pauseBtn" class="btn" aria-label="Pausar" title="Pausar" disabled>
+                                ⏸️ Pausar
+                            </button>
+                            <button id="stopBtn" class="btn" aria-label="Parar" title="Parar" disabled>
+                                ⏹️ Parar
+                            </button>
+                        </div>
+
+                        <div class="player-volume">
+                            <label for="volumeRange">Volume</label>
+                            <input id="volumeRange" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Controle de volume">
+                            <button id="muteBtn" class="btn" aria-pressed="false" aria-label="Ativar mudo">🔇</button>
+                        </div>
+
+                        <div class="player-meta">
+                            <div>
+                                <span class="meta-label">Programa:</span>
+                                <span id="nowPlaying">—</span>
+                            </div>
+                            <div>
+                                <span class="meta-label">Bitrate:</span>
+                                <span id="bitrate">—</span>
+                            </div>
+                        </div>
+
+                        <div class="player-help">
+                            <small>Se não tocar, verifique sua internet ou tente novamente.</small>
+                        </div>
+
+                        <audio id="radioAudio" crossorigin="anonymous"></audio>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="noticias" class="section" aria-labelledby="titulo-noticias">
+            <div class="container">
+                <h2 id="titulo-noticias">Notícias</h2>
+                <p class="muted">Conectando o Calabetão com a cidade, o Brasil e o mundo.</p>
+
+                <div class="news-filters" role="region" aria-label="Filtros de notícias">
+                    <div class="filters-row">
+                        <label>
+                            Alcance
+                            <select id="newsScope" aria-label="Alcance">
+                                <option value="bairro">Bairro</option>
+                                <option value="cidade">Cidade</option>
+                                <option value="brasil">Brasil</option>
+                                <option value="mundo">Mundo</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Categoria
+                            <select id="newsCategory" aria-label="Categoria">
+                                <option value="general">Geral</option>
+                                <option value="business">Negócios</option>
+                                <option value="technology">Tecnologia</option>
+                                <option value="entertainment">Entretenimento</option>
+                                <option value="sports">Esportes</option>
+                                <option value="science">Ciência</option>
+                                <option value="health">Saúde</option>
+                            </select>
+                        </label>
+
+                        <label class="flex-1">
+                            Busca
+                            <input id="newsQuery" type="search" placeholder="Ex.: transporte, educação, segurança" aria-label="Buscar notícias">
+                        </label>
+
+                        <button id="newsRefreshBtn" class="btn" style="margin-top:22px" aria-label="Atualizar notícias">Atualizar</button>
+                    </div>
+                </div>
+
+                <div id="newsStatus" class="news-status" aria-live="polite">Carregando…</div>
+                <div id="newsGrid" class="news-grid" role="list"></div>
+            </div>
+        </section>
+
+        <section id="programacao" class="section" aria-labelledby="titulo-programacao">
+            <div class="container">
+                <h2 id="titulo-programacao">Programação</h2>
+                <ul class="schedule">
+                    <li>
+                        <span class="schedule-time">06:00 - 08:00</span>
+                        <span class="schedule-title">Bom dia Calabetão</span>
+                    </li>
+                    <li>
+                        <span class="schedule-time">12:00 - 13:00</span>
+                        <span class="schedule-title">Jornal da Comunidade</span>
+                    </li>
+                    <li>
+                        <span class="schedule-time">18:00 - 20:00</span>
+                        <span class="schedule-title">Música da Gente</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="sobre" class="section alt" aria-labelledby="titulo-sobre">
+            <div class="container">
+                <h2 id="titulo-sobre">Sobre a rádio</h2>
+                <p>
+                    A Radio Comunitaria do Calabetão é um projeto sem fins lucrativos, feito por e para a comunidade.
+                    Aqui você encontra música, informação, serviços e voz para as iniciativas do nosso bairro.
+                </p>
+            </div>
+        </section>
+
+        <section id="contato" class="section" aria-labelledby="titulo-contato">
+            <div class="container">
+                <h2 id="titulo-contato">Contato</h2>
+                <div class="contact-grid">
+                    <div>
+                        <p><strong>E-mail:</strong> <a href="mailto:contato@radiocalabetao.org">contato@radiocalabetao.org</a></p>
+                        <p><strong>WhatsApp:</strong> <a href="https://wa.me/5571996457135" target="_blank" rel="noopener">(71) 99645-7135</a></p>
+                    </div>
+                    <div class="social">
+                        <a href="#" aria-label="Facebook">Facebook</a>
+                        <a href="#" aria-label="Instagram">Instagram</a>
+                        <a href="#" aria-label="YouTube">YouTube</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+        <div class="container footer-inner">
+            <p>© <span id="ano"></span> Radio Comunitaria do Calabetão</p>
+            <div>
+                <a href="#conteudo">Voltar ao topo ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        window.RADIO_STREAM_URL = '';
+        window.RADIO_STREAM_CONTENT_TYPE = '';
+        window.NOW_PLAYING_ENDPOINT = '';
+
+        // Notícias - Configuração
+        window.NEWS_PROVIDER = 'gnews'; // 'gnews' ou 'newsapi'
+        window.NEWS_API_KEY = '';
+        window.NEWS_COUNTRY = 'br';
+        window.NEWS_CITY = 'Salvador';
+        window.NEWS_BAIRRO = 'Calabetão';
+        // Se você publicar o backend Python, coloque a URL aqui (ex.: https://seu-backend.onrender.com)
+        window.NEWS_BACKEND_URL = '';
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
+
+
