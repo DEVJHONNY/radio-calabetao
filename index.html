@@ -125,6 +125,20 @@
 
                 <div id="newsStatus" class="news-status" aria-live="polite">Carregando…</div>
                 <div id="newsGrid" class="news-grid" role="list"></div>
+                
+                <div id="articleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="modal" role="document">
+                        <header>
+                            <h3 id="articleTitle">Carregando…</h3>
+                            <button id="closeArticleBtn" class="close-btn" aria-label="Fechar">Fechar</button>
+                        </header>
+                        <div id="articleContent" class="content"></div>
+                        <div class="actions">
+                            <a id="articleSourceLink" href="#" target="_blank" rel="noopener">Abrir no site original</a>
+                            <button id="closeArticleBtn2" class="close-btn">Fechar</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -197,7 +211,7 @@
         window.NEWS_CITY = 'Salvador';
         window.NEWS_BAIRRO = 'Calabetão';
         // Se você publicar o backend Python, coloque a URL aqui (ex.: https://seu-backend.onrender.com)
-        window.NEWS_BACKEND_URL = '';
+        window.NEWS_BACKEND_URL = 'https://calabetao-backend.onrender.com';
     </script>
     <script src="script.js"></script>
 </body>

@@ -163,7 +163,8 @@
         <h3 class="news-title">${title}</h3>
         <div class="news-meta">${source}${published ? ' • ' + published : ''}</div>
         <div class="news-actions">
-          <a href="${url}" target="_blank" rel="noopener">Ler matéria</a>
+          <button class="news-read-btn" data-url="${url}">Ler aqui</button>
+          <a href="${url}" target="_blank" rel="noopener">Ir ao site</a>
         </div>
       </div>
     `;
@@ -276,6 +277,64 @@
 
   // inicia automaticamente
   fetchNews();
+
+  // Modal de leitura de notícia
+  const modal = document.getElementById('articleModal');
+  const articleTitle = document.getElementById('articleTitle');
+  const articleContent = document.getElementById('articleContent');
+  const articleSourceLink = document.getElementById('articleSourceLink');
+  const closeArticleBtn = document.getElementById('closeArticleBtn');
+  const closeArticleBtn2 = document.getElementById('closeArticleBtn2');
+
+  function closeModal() {
+    if (!modal) return;
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
+    if (articleTitle) articleTitle.textContent = '';
+    if (articleContent) articleContent.innerHTML = '';
+    if (articleSourceLink) articleSourceLink.href = '#';
+  }
+  function openModal() {
+    if (!modal) return;
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  if (closeArticleBtn) closeArticleBtn.addEventListener('click', closeModal);
+  if (closeArticleBtn2) closeArticleBtn2.addEventListener('click', closeModal);
+  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  newsGrid.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.news-read-btn');
+    if (!btn) return;
+    const url = btn.getAttribute('data-url');
+    if (!url) return;
+
+    if (articleTitle) articleTitle.textContent = 'Carregando…';
+    if (articleContent) articleContent.innerHTML = '';
+    if (articleSourceLink) articleSourceLink.href = url;
+    openModal();
+
+    try {
+      const backend = window.NEWS_BACKEND_URL || '';
+      if (!backend) {
+        if (articleTitle) articleTitle.textContent = 'Backend não configurado';
+        if (articleContent) articleContent.innerHTML = '<p>Configure o NEWS_BACKEND_URL para ler aqui.</p>';
+        return;
+      }
+      const api = new URL(backend.replace(/\/$/, '') + '/article');
+      api.searchParams.set('url', url);
+      const res = await fetch(api.toString(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('Falha ao extrair');
+      const data = await res.json();
+      if (articleTitle) articleTitle.textContent = data.title || 'Notícia';
+      const imgHtml = data.image ? `<img src="${data.image}" alt="" style="max-width:100%;margin-bottom:12px"/>` : '';
+      if (articleContent) articleContent.innerHTML = imgHtml + (data.content_html || '<p>Sem conteúdo.</p>');
+    } catch (err) {
+      if (articleTitle) articleTitle.textContent = 'Erro ao carregar';
+      if (articleContent) articleContent.innerHTML = '<p>Tente novamente mais tarde.</p>';
+    }
+  });
 })();
 
 

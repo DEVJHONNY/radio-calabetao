@@ -1,9 +1,11 @@
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 import feedparser
 from datetime import datetime
 from dateutil import parser as date_parser
+from bs4 import BeautifulSoup
+from readability import Document
 
 app = FastAPI(title="Radio Calabetão - News API", version="0.1.0")
 
@@ -114,6 +116,53 @@ async def news(
 
     # Limitar a 30
     return {"results": unique[:30], "count": len(unique[:30])}
+
+
+@app.get("/article")
+async def article(url: str = Query(..., description="URL da matéria a extrair")):
+    try:
+        async with httpx.AsyncClient(timeout=12.0, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115 Safari/537.36"
+        }) as client:
+            resp = await client.get(url, follow_redirects=True)
+            if resp.status_code >= 400:
+                raise HTTPException(status_code=502, detail="Falha ao obter a URL")
+            html = resp.text
+
+        doc = Document(html)
+        title = doc.short_title() or "Sem título"
+        content_html = doc.summary(html_partial=True)
+
+        soup = BeautifulSoup(html, 'lxml')
+        og_image = None
+        og = soup.find("meta", property="og:image")
+        if og and og.get("content"):
+            og_image = og["content"]
+        if not og_image:
+            # fallback em primeira imagem do conteúdo extraído
+            soup_content = BeautifulSoup(content_html, 'lxml')
+            img = soup_content.find('img')
+            if img and img.get('src'):
+                og_image = img['src']
+
+        # segurança básica: remover scripts e iframes
+        for tag in soup.find_all(['script', 'iframe']):
+            tag.decompose()
+        # content_html já é limpo pelo readability, mas garantimos
+        clean = BeautifulSoup(content_html, 'lxml')
+        for tag in clean.find_all(['script', 'iframe']):
+            tag.decompose()
+
+        return {
+            "title": title,
+            "image": og_image,
+            "content_html": str(clean),
+            "source_url": url,
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao processar a notícia")
 
 
 if __name__ == "__main__":
